@@ -57,14 +57,14 @@ TheIntroDB's submission guidelines file an opening credit sequence under
 `intro`, not `credits`. After TheIntroDB rejects the API key, submissions stop
 for an hour or until the key changes or validates.
 
-Submissions tell TheIntroDB's moderators how Silo produced each marker.
-TheIntroDB stores a submission's `User-Agent` and shows it to moderators, so the
-plugin adds the detection algorithm the host reports to that header's comment:
-`detection=chromaprint:v5` for a marker this server detected,
-`detection=manual:v1` for one a person placed. The header plays no part in
-whether TheIntroDB accepts a submission. Lookups, account statistics, and
-submissions from a host that names no algorithm send the plugin's plain
-identity.
+TheIntroDB shows moderators the submission's `User-Agent`. Starting with plugin
+0.3.1, submissions use `Silo-Server-TheIntroDB-Plugin/1.1`. This identifies the
+plugin sending the marker. The server can update separately, so the header
+cannot confirm which server build detected the marker.
+
+When the server names the detector, the plugin includes it in the comment,
+for example `detection=chromaprint:v5` or `detection=manual:v1`. Lookups and
+account statistics keep the plain `/1.0` identity.
 
 Lookup responses are cached for up to 24 hours in a bounded cache; changing
 credentials or submitting a marker clears that cache. The

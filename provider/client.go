@@ -25,12 +25,12 @@ const (
 	defaultTimeout  = 15 * time.Second
 	defaultCacheTTL = 24 * time.Hour
 	maxCacheEntries = 1024
-	// Every request's User-Agent starts with userAgentProduct. Only a
-	// submission adds anything to the comment (see submissionUserAgent);
-	// every other request sends clientUserAgent.
-	userAgentProduct = "Silo-Server-TheIntroDB-Plugin/1.0"
-	userAgentURL     = "+https://github.com/Silo-Server/silo-plugin-markers-theintrodb"
-	clientUserAgent  = userAgentProduct + " (" + userAgentURL + ")"
+	// TheIntroDB records the submission version for moderators. The plugin
+	// can update independently of the server that detected the marker.
+	userAgentProduct  = "Silo-Server-TheIntroDB-Plugin"
+	submissionProduct = userAgentProduct + "/1.1"
+	userAgentURL      = "+https://github.com/Silo-Server/silo-plugin-markers-theintrodb"
+	clientUserAgent   = userAgentProduct + "/1.0 (" + userAgentURL + ")"
 	// markerDetectionParam names the marker's detection algorithm inside the
 	// User-Agent's comment. See submissionUserAgent.
 	markerDetectionParam = "detection="
@@ -60,9 +60,9 @@ const (
 func submissionUserAgent(detection string) string {
 	detection = sanitizeDetection(detection)
 	if detection == "" {
-		return clientUserAgent
+		return submissionProduct + " (" + userAgentURL + ")"
 	}
-	return userAgentProduct + " (" + markerDetectionParam + detection + "; " + userAgentURL + ")"
+	return submissionProduct + " (" + markerDetectionParam + detection + "; " + userAgentURL + ")"
 }
 
 // sanitizeDetection returns detection when a User-Agent comment can carry it
@@ -407,7 +407,7 @@ func closeResponse(resp *http.Response) {
 // none is configured. Submissions are not cached. On 429 the usage-limit reset
 // is surfaced in the error so callers can back off. detection is the host's
 // algorithm tag for the marker, sent in the User-Agent (see
-// submissionUserAgent); an empty one sends the plain client identity.
+// submissionUserAgent); an empty one omits the detection parameter.
 func (c *Client) submitSegment(ctx context.Context, body submitRequest, detection string) (*submitResponse, error) {
 	c.mu.RLock()
 	baseURL := c.baseURL
