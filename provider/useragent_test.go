@@ -46,6 +46,11 @@ func TestSubmitMarkerNamesTheDetectionAlgorithmInTheUserAgent(t *testing.T) {
 	// TheIntroDB stores a submission's User-Agent and shows it to its
 	// moderators, so this is where the detector version has to appear for
 	// them to tell how a marker was produced.
+	const (
+		product         = "Silo-Server-TheIntroDB-Plugin/1.1"
+		url             = "+https://github.com/Silo-Server/silo-plugin-markers-theintrodb"
+		plainSubmission = product + " (" + url + ")"
+	)
 	for _, tc := range []struct {
 		name      string
 		algorithm string
@@ -54,71 +59,71 @@ func TestSubmitMarkerNamesTheDetectionAlgorithmInTheUserAgent(t *testing.T) {
 		{
 			name:      "current detector",
 			algorithm: "chromaprint:v5",
-			want:      "Silo-Server-TheIntroDB-Plugin/1.0 (detection=chromaprint:v5; +https://github.com/Silo-Server/silo-plugin-markers-theintrodb)",
+			want:      product + " (detection=chromaprint:v5; " + url + ")",
 		},
 		{
 			name:      "superseded detector",
 			algorithm: "chromaprint:v4",
-			want:      "Silo-Server-TheIntroDB-Plugin/1.0 (detection=chromaprint:v4; +https://github.com/Silo-Server/silo-plugin-markers-theintrodb)",
+			want:      product + " (detection=chromaprint:v4; " + url + ")",
 		},
 		{
 			name:      "person placed marker",
 			algorithm: "manual:v1",
-			want:      "Silo-Server-TheIntroDB-Plugin/1.0 (detection=manual:v1; +https://github.com/Silo-Server/silo-plugin-markers-theintrodb)",
+			want:      product + " (detection=manual:v1; " + url + ")",
 		},
 		{
 			name:      "surrounding space",
 			algorithm: "  chromaprint:v5  ",
-			want:      "Silo-Server-TheIntroDB-Plugin/1.0 (detection=chromaprint:v5; +https://github.com/Silo-Server/silo-plugin-markers-theintrodb)",
+			want:      product + " (detection=chromaprint:v5; " + url + ")",
 		},
 		{
 			name:      "no algorithm",
 			algorithm: "",
-			want:      clientUserAgent,
+			want:      plainSubmission,
 		},
 		{
 			// The host owns the alphabet, so an identifier this plugin does not
 			// name itself is carried as it is.
 			name:      "another host's identifier",
 			algorithm: "custom/detector:v1",
-			want:      "Silo-Server-TheIntroDB-Plugin/1.0 (detection=custom/detector:v1; +https://github.com/Silo-Server/silo-plugin-markers-theintrodb)",
+			want:      product + " (detection=custom/detector:v1; " + url + ")",
 		},
 		{
 			// A comment ends at ")", so a value that would close it early is
 			// dropped rather than mangled.
 			name:      "closing parenthesis",
 			algorithm: "chromaprint:v5)",
-			want:      clientUserAgent,
+			want:      plainSubmission,
 		},
 		{
 			name:      "opening parenthesis",
 			algorithm: "chromaprint:(v5",
-			want:      clientUserAgent,
+			want:      plainSubmission,
 		},
 		{
 			name:      "backslash",
 			algorithm: `chromaprint\v5`,
-			want:      clientUserAgent,
+			want:      plainSubmission,
 		},
 		{
 			name:      "header injection",
 			algorithm: "chromaprint:v5\r\nX-Thing: 1",
-			want:      clientUserAgent,
+			want:      plainSubmission,
 		},
 		{
 			name:      "non ascii",
 			algorithm: "chromaprint:v5\u2713",
-			want:      clientUserAgent,
+			want:      plainSubmission,
 		},
 		{
 			name:      "longest kept",
 			algorithm: strings.Repeat("v", maxDetectionLength),
-			want:      "Silo-Server-TheIntroDB-Plugin/1.0 (detection=" + strings.Repeat("v", maxDetectionLength) + "; +https://github.com/Silo-Server/silo-plugin-markers-theintrodb)",
+			want:      product + " (detection=" + strings.Repeat("v", maxDetectionLength) + "; " + url + ")",
 		},
 		{
 			name:      "over long",
 			algorithm: strings.Repeat("v", maxDetectionLength+1),
-			want:      clientUserAgent,
+			want:      plainSubmission,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
