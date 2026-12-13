@@ -58,9 +58,12 @@ TheIntroDB's submission guidelines file an opening credit sequence under
 for an hour or until the key changes or validates.
 
 TheIntroDB shows moderators the submission's `User-Agent`. Starting with plugin
-0.3.1, submissions use `Silo-Server-TheIntroDB-Plugin/1.1`. This identifies the
-plugin sending the marker. The server can update separately, so the header
-cannot confirm which server build detected the marker.
+0.3.2, submissions use `Silo-Server-TheIntroDB-Plugin/1.2`. This identifies the
+plugin sending the marker, and it tells TheIntroDB that the host is a server
+that checks a chapter against the season's audio before it keeps the chapter's
+timing. Plugin 0.3.1 sent `/1.1`, which a server that predates that check also
+sends. The server can update separately, so the header cannot confirm which
+server build detected the marker.
 
 When the server names the detector, the plugin includes it in the comment,
 for example `detection=chromaprint:v5` or `detection=manual:v1`. Lookups and

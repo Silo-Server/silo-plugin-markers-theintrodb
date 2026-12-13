@@ -28,7 +28,7 @@ const (
 	// TheIntroDB records the submission version for moderators. The plugin
 	// can update independently of the server that detected the marker.
 	userAgentProduct  = "Silo-Server-TheIntroDB-Plugin"
-	submissionProduct = userAgentProduct + "/1.1"
+	submissionProduct = userAgentProduct + "/1.2"
 	userAgentURL      = "+https://github.com/Silo-Server/silo-plugin-markers-theintrodb"
 	clientUserAgent   = userAgentProduct + "/1.0 (" + userAgentURL + ")"
 	// markerDetectionParam names the marker's detection algorithm inside the

@@ -47,7 +47,7 @@ func TestSubmitMarkerNamesTheDetectionAlgorithmInTheUserAgent(t *testing.T) {
 	// moderators, so this is where the detector version has to appear for
 	// them to tell how a marker was produced.
 	const (
-		product         = "Silo-Server-TheIntroDB-Plugin/1.1"
+		product         = "Silo-Server-TheIntroDB-Plugin/1.2"
 		url             = "+https://github.com/Silo-Server/silo-plugin-markers-theintrodb"
 		plainSubmission = product + " (" + url + ")"
 	)
