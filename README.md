@@ -50,6 +50,18 @@ Intro and credits answers are not reported yet. Silo ranks a plugin's absent
 answer above its own intro and credits detection, so a single vote would replace
 a marker Silo detected itself, and Silo has no way to outvote it later.
 
+A viewer can report a segment this plugin served as incorrect, and the report
+goes to TheIntroDB through the marker contract's `MarkerReporting` service: the
+host resolves the item and the numbering itself, so the report addresses the same
+episode the markers did, and the plugin sends it with the server's key, which
+never reaches a client. Segments carry `reportable` only while a key is
+configured and TheIntroDB is not refusing it, which is what the host offers a
+report control from. A report is a complaint about the media, not a replacement
+range, so it says nothing about the bounds on screen. An episode the host could
+not place in a season is refused rather than guessed at, an item the host cannot
+address is refused with a reason, and a repeat report is settled: TheIntroDB
+already holds it.
+
 Submissions that TheIntroDB cannot accept or could read as a "no segment" vote
 (credits or a preview starting at 0, an intro or recap ending at 0, an empty
 range) are refused locally, and Silo records them as permanent refusals.

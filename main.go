@@ -56,12 +56,16 @@ func (s *markerServer) FetchMarkers(ctx context.Context, req *pluginv1.FetchMark
 		return nil, providerError(err)
 	}
 	out := &pluginv1.FetchMarkersResponse{}
+	reportable := s.reportable()
 	for _, marker := range res.Markers {
 		segment := &pluginv1.MarkerSegment{
 			Segment:         markerKindName(marker.Kind),
 			Confidence:      marker.Confidence,
 			SubmissionCount: int32(marker.SubmissionCount),
 			Algorithm:       marker.Algorithm,
+			// Only a segment the provider would accept a report for now carries
+			// the flag; a host draws the control from it.
+			Reportable: reportable,
 		}
 		// An absent answer leaves start_seconds and end_seconds unset
 		// (marker_provider.proto, MarkerSegment.absent).
@@ -88,6 +92,62 @@ func (s *markerServer) SubmitMarker(ctx context.Context, req *pluginv1.SubmitMar
 		Status:       res.Status,
 		Weight:       res.Weight,
 	}, nil
+}
+
+// ReportMarker tells TheIntroDB that the segment Silo is showing for this item
+// is wrong. The host resolved the item and its numbering before calling, so the
+// address here is the one the markers were fetched with.
+func (s *markerServer) ReportMarker(ctx context.Context, req *pluginv1.ReportMarkerRequest) (*pluginv1.ReportMarkerResponse, error) {
+	kind := itemKind(strings.ToLower(strings.TrimSpace(req.GetItemType())))
+	if kind == 0 {
+		return nil, status.Error(codes.InvalidArgument, `item_type must be "movie" or "episode"`)
+	}
+	segment := markerKind(strings.ToLower(strings.TrimSpace(req.GetSegment())))
+	if segment == 0 {
+		return nil, status.Errorf(codes.InvalidArgument, "segment %q is not one this provider serves", req.GetSegment())
+	}
+
+	var seasonNumber *int
+	if req.SeasonNumber != nil {
+		season := int(req.GetSeasonNumber())
+		seasonNumber = &season
+	}
+
+	// The host resolves the item and its numbering, so the request is taken as
+	// addressed: NewTarget applies the same ID rules a lookup does, and the
+	// season presence rules out an episode the host could not place.
+	result, err := s.runtime.provider.Report(ctx, provider.ReportRequest{
+		Kind:          kind,
+		ExternalIDs:   externalIDs(req.GetExternalIds()),
+		SeasonNumber:  seasonNumber,
+		EpisodeNumber: int(req.GetEpisodeNumber()),
+		Episode:       episodeFromProto(req.GetEpisodeExternalIds(), req.GetEpisodeNumbering(), req.GetEpisodeTitle()),
+		Segment:       segment,
+	})
+	if err != nil {
+		if errors.Is(err, provider.ErrReportingUnconfigured) {
+			return nil, status.Error(codes.FailedPrecondition, err.Error())
+		}
+		return nil, providerError(err)
+	}
+
+	out := &pluginv1.ReportMarkerResponse{Reason: result.Reason, Detail: result.Detail}
+	switch result.Outcome {
+	case provider.ReportOutcomeReported:
+		out.Outcome = pluginv1.MarkerReportOutcome_MARKER_REPORT_OUTCOME_REPORTED
+	case provider.ReportOutcomeAlreadyReported:
+		out.Outcome = pluginv1.MarkerReportOutcome_MARKER_REPORT_OUTCOME_ALREADY_REPORTED
+	default:
+		out.Outcome = pluginv1.MarkerReportOutcome_MARKER_REPORT_OUTCOME_REFUSED
+	}
+	return out, nil
+}
+
+// reportable says whether a segment of this provider can be reported right now.
+// A report is sent with the operator's key, so without one, or while TheIntroDB
+// is refusing it, there is nothing a viewer could do with a report control.
+func (s *markerServer) reportable() bool {
+	return s.runtime.client != nil && s.runtime.client.CanReport()
 }
 
 func (s *markerServer) GetMarkerProviderStats(ctx context.Context, _ *pluginv1.GetMarkerProviderStatsRequest) (*pluginv1.MarkerProviderStatsResponse, error) {
@@ -119,7 +179,9 @@ func main() {
 	}
 	runtime.Serve(runtime.ServeConfig{
 		Servers: runtime.CapabilityServers{
-			Runtime:        rt,
+			Runtime: rt,
+			// The same value serves MarkerReporting: the runtime registers that
+			// separate service when the marker server implements it.
 			MarkerProvider: &markerServer{runtime: rt},
 		},
 	})
@@ -143,6 +205,7 @@ func loadManifest() (*pluginv1.PluginManifest, error) {
 	}
 	checksum := sha256.Sum256(binaryData)
 	manifest.Checksum = hex.EncodeToString(checksum[:])
+
 	return manifest, nil
 }
 
